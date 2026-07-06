@@ -1,6 +1,34 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useState } from 'react';
 
 export default function LoginScreen({ navigation }) {
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleLogin = async () => {
+    try {
+      const storedUser = await AsyncStorage.getItem('user');
+
+      if (!storedUser) {
+        Alert.alert('Error', 'No hay usuarios registrados');
+        return;
+      }
+
+      const user = JSON.parse(storedUser);
+
+      if (user.email === email && user.password === password) {
+        navigation.navigate('Home');
+      } else {
+        Alert.alert('Error', 'Email o contraseña incorrectos');
+      }
+
+    } catch (error) {
+      Alert.alert('Error', 'Hubo un problema al iniciar sesión');
+    }
+  };
+
   return (
     <View style={styles.container}>
       
@@ -13,6 +41,8 @@ export default function LoginScreen({ navigation }) {
           placeholder="Email"
           autoCapitalize="none"
           placeholderTextColor="#777"
+          value={email}
+          onChangeText={setEmail}
         />
 
         <TextInput
@@ -20,9 +50,11 @@ export default function LoginScreen({ navigation }) {
           placeholder="Contraseña"
           secureTextEntry
           placeholderTextColor="#777"
+          value={password}
+          onChangeText={setPassword}
         />
 
-        <TouchableOpacity style={styles.button}>
+        <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Ingresar</Text>
         </TouchableOpacity>
 
