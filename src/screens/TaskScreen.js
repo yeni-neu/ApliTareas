@@ -1,15 +1,35 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function TaskScreen({ navigation }) {
 
   const [texto, setTexto] = useState('');
+  const [horario, setHorario] = useState('');
   const [mensaje, setMensaje] = useState('');
 
   const guardarTarea = async () => {
+
     if (!texto.trim()) {
       setMensaje('Escribe una tarea');
+      return;
+    }
+
+    if (!horario.trim()) {
+      setMensaje('Ingresa un horario');
+      return;
+    }
+
+    if (!/^\d{1,2}:\d{2}$/.test(horario.trim())) {
+      setMensaje('Formato inválido (ej: 13:00)');
+      return;
+    }
+
+    const [hora, minuto] = horario.split(':').map(Number);
+
+    if (hora < 0 || hora > 23 || minuto < 0 || minuto > 59) {
+      setMensaje('Horario fuera de rango (00:00 a 23:59)');
       return;
     }
 
@@ -17,14 +37,42 @@ export default function TaskScreen({ navigation }) {
       const nuevaTarea = {
         id: Date.now(),
         text: texto.trim(),
+        horario: horario.trim(),
       };
 
-      const storedTasks = await AsyncStorage.getItem('tasks');
-      const tareas = storedTasks ? JSON.parse(storedTasks) : [];
+      const stored = await AsyncStorage.getItem('tasks');
+      const tareas = stored ? JSON.parse(stored) : [];
 
       tareas.push(nuevaTarea);
-
       await AsyncStorage.setItem('tasks', JSON.stringify(tareas));
+
+      const ahora = new Date();
+      const objetivo = new Date();
+
+      objetivo.setHours(hora);
+      objetivo.setMinutes(minuto);
+      objetivo.setSeconds(0);
+
+      if (objetivo <= ahora) {
+        objetivo.setDate(objetivo.getDate() + 1);
+      }
+
+      const segundos = Math.floor((objetivo - ahora) / 1000);
+
+      await Notifications.cancelAllScheduledNotificationsAsync();
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "Recordatorio de tarea",
+          body: `Debes realizar: ${texto}`,
+          channelId: "default"
+        },
+        trigger: {
+          type: "timeInterval",
+          seconds: segundos,
+          repeats: false
+        },
+      });
 
       setMensaje('Tarea guardada');
 
@@ -33,6 +81,7 @@ export default function TaskScreen({ navigation }) {
       }, 1000);
 
     } catch (error) {
+      console.log(error);
       setMensaje('Error al guardar la tarea');
     }
   };
@@ -59,6 +108,14 @@ export default function TaskScreen({ navigation }) {
             onChangeText={setTexto}
           />
 
+          <TextInput
+            style={styles.input}
+            placeholder="Horario (ej: 13:00)"
+            placeholderTextColor="#777"
+            value={horario}
+            onChangeText={setHorario}
+          />
+
           <TouchableOpacity style={styles.button} onPress={guardarTarea}>
             <Text style={styles.buttonText}>Guardar</Text>
           </TouchableOpacity>
@@ -74,61 +131,58 @@ export default function TaskScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f2f4f7',
-    paddingHorizontal: 20,
-    paddingTop: 40,
+  container: { 
+    flex: 1, 
+    backgroundColor: '#f2f4f7', 
+    paddingHorizontal: 20, 
+    paddingTop: 40 
   },
-
-  backButton: {
-    marginBottom: 10,
+  backButton: { 
+    marginBottom: 10 
   },
-  backText: {
-    fontSize: 18,
-    color: '#4a90e2',
-    fontWeight: 'bold',
+  backText: { 
+    fontSize: 18, 
+    color: '#4a90e2', 
+    fontWeight: 'bold' 
   },
-
-  centerContent: {
-    flex: 1,
-    justifyContent: 'center',
-    marginTop: -20,
+  centerContent: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    marginTop: -20 
   },
-
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 25,
-    color: '#333',
-    textAlign: 'center',
+  title: { 
+    fontSize: 28, 
+    fontWeight: 'bold', 
+    marginBottom: 25, 
+    color: '#333', 
+    textAlign: 'center' 
   },
-  input: {
-    backgroundColor: '#fff',
-    padding: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    marginBottom: 20,
-    fontSize: 16,
+  input: { 
+    backgroundColor: '#fff', 
+    padding: 15, 
+    borderRadius: 10, 
+    borderWidth: 1, 
+    borderColor: '#ddd', 
+    marginBottom: 20, 
+    fontSize: 16 
   },
-  button: {
-    backgroundColor: '#4a90e2',
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 10,
+  button: { 
+    backgroundColor: '#4a90e2', 
+    padding: 15, 
+    borderRadius: 10, 
+    marginTop: 10 
   },
-  buttonText: {
-    color: '#fff',
-    textAlign: 'center',
-    fontWeight: 'bold',
-    fontSize: 16,
+  buttonText: { 
+    color: '#fff', 
+    textAlign: 'center', 
+    fontWeight: 'bold', 
+    fontSize: 16 
   },
-  mensaje: {
-    textAlign: 'center',
-    marginTop: 15,
-    fontSize: 15,
-    color: '#9b59b6',
-    fontWeight: '600',
+  mensaje: { 
+    textAlign: 'center', 
+    marginTop: 15, 
+    fontSize: 15, 
+    color: '#9b59b6', 
+    fontWeight: '600' 
   },
 });
