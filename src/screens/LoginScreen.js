@@ -1,4 +1,4 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useState } from 'react';
 
@@ -6,26 +6,30 @@ export default function LoginScreen({ navigation }) {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mensaje, setMensaje] = useState('');
 
   const handleLogin = async () => {
     try {
       const storedUser = await AsyncStorage.getItem('user');
 
       if (!storedUser) {
-        Alert.alert('Error', 'No hay usuarios registrados');
+        setMensaje('No hay usuarios registrados');
         return;
       }
 
       const user = JSON.parse(storedUser);
 
       if (user.email === email && user.password === password) {
-        navigation.navigate('Home');
+        setMensaje('Ingresando...');
+        setTimeout(() => {
+          navigation.navigate('Home');
+        }, 1000);
       } else {
-        Alert.alert('Error', 'Email o contraseña incorrectos');
+        setMensaje('Email o contraseña incorrectos');
       }
 
     } catch (error) {
-      Alert.alert('Error', 'Hubo un problema al iniciar sesión');
+      setMensaje('Hubo un problema al iniciar sesión');
     }
   };
 
@@ -57,6 +61,10 @@ export default function LoginScreen({ navigation }) {
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Ingresar</Text>
         </TouchableOpacity>
+
+        {mensaje !== '' && (
+          <Text style={styles.mensaje}>{mensaje}</Text>
+        )}
 
         <TouchableOpacity
           style={styles.linkButton}
@@ -118,6 +126,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: 'bold',
     fontSize: 16,
+  },
+  mensaje: {
+    textAlign: 'center',
+    marginTop: 15,
+    fontSize: 15,
+    color: '#9b59b6',
+    fontWeight: '600',
   },
   linkButton: {
     marginTop: 20,
