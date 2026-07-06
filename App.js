@@ -27,7 +27,11 @@ export default function App() {
           component={HomeScreen}
           options={{ headerShown: false }}
         /> 
-        <Stack.Screen name="Task" component={TaskScreen} />
+        <Stack.Screen 
+          name="Task" 
+          component={TaskScreen}
+          options={{ headerShown: false }}
+        /> 
       </Stack.Navigator>
     </NavigationContainer>
   );
