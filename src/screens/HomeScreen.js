@@ -21,6 +21,21 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
+  const eliminarTarea = async (id) => {
+    try {
+      const storedTasks = await AsyncStorage.getItem('tasks');
+      const tareas = storedTasks ? JSON.parse(storedTasks) : [];
+
+      const nuevasTareas = tareas.filter(t => t.id !== id);
+
+      await AsyncStorage.setItem('tasks', JSON.stringify(nuevasTareas));
+
+      setTareas(nuevasTareas);
+    } catch (error) {
+      console.log('Error al eliminar tarea');
+    }
+  };
+
   return (
     <View style={styles.container}>
       
@@ -35,6 +50,13 @@ export default function HomeScreen({ navigation }) {
         renderItem={({ item }) => (
           <View style={styles.taskItem}>
             <Text style={styles.taskText}>{item.text}</Text>
+
+            <TouchableOpacity
+              style={styles.deleteButtonSoft}
+              onPress={() => eliminarTarea(item.id)}
+            >
+              <Text style={styles.deleteTextSoft}>Eliminar</Text>
+            </TouchableOpacity>
           </View>
         )}
       />
@@ -80,6 +102,19 @@ const styles = StyleSheet.create({
   taskText: {
     fontSize: 16,
     color: '#333',
+  },
+  deleteButtonSoft: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    backgroundColor: '#ff8a80',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  deleteText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
   },
   addButton: {
     backgroundColor: '#4a90e2',
