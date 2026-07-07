@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function TaskDetailScreen({ route, navigation }) {
@@ -31,6 +31,13 @@ export default function TaskDetailScreen({ route, navigation }) {
 
         <Text style={styles.label}>Horario:</Text>
         <Text style={styles.value}>{tarea.horario}</Text>
+
+        {tarea.photo && (
+          <Image
+            source={{ uri: tarea.photo }}
+            style={styles.photo}
+          />
+        )}
       </View>
 
       <TouchableOpacity style={styles.deleteButton} onPress={eliminarTarea}>
@@ -80,6 +87,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#222',
     marginBottom: 10
+  },
+  photo: {
+    width: 200,
+    height: 200,
+    borderRadius: 12,
+    marginTop: 15,
+    alignSelf: 'center'
   },
   deleteButton: {
     backgroundColor: '#e74c3c',

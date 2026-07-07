@@ -1,5 +1,18 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
+  KeyboardAvoidingView, 
+  Platform, 
+  Image,
+  Button
+} from 'react-native';
+
 import * as Notifications from 'expo-notifications';
+import * as ImagePicker from 'expo-image-picker';
+
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -8,6 +21,18 @@ export default function TaskScreen({ navigation }) {
   const [texto, setTexto] = useState('');
   const [horario, setHorario] = useState('');
   const [mensaje, setMensaje] = useState('');
+  const [photo, setPhoto] = useState(null);
+
+  const openCamera = async () => {
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setPhoto(result.assets[0].uri);
+    }
+  };
 
   const guardarTarea = async () => {
 
@@ -40,6 +65,7 @@ export default function TaskScreen({ navigation }) {
         id: Date.now(),
         text: texto.trim(),
         horario: horarioLimpio,
+        photo: photo || null, 
       };
 
       const stored = await AsyncStorage.getItem('tasks');
@@ -117,6 +143,15 @@ export default function TaskScreen({ navigation }) {
             value={horario}
             onChangeText={setHorario}
           />
+
+          <Button title="Sacar foto" onPress={openCamera} />
+
+          {photo && (
+            <Image 
+              source={{ uri: photo }} 
+              style={{ width: 120, height: 120, marginTop: 10, borderRadius: 10 }}
+            />
+          )}
 
           <TouchableOpacity style={styles.button} onPress={guardarTarea}>
             <Text style={styles.buttonText}>Guardar</Text>
