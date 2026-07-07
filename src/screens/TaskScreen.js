@@ -6,12 +6,12 @@ import {
   StyleSheet, 
   KeyboardAvoidingView, 
   Platform, 
-  Image,
-  Button
+  Image
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import * as Contacts from 'expo-contacts';
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -22,7 +22,10 @@ export default function TaskScreen({ navigation }) {
   const [mensaje, setMensaje] = useState('');
   const [photo, setPhoto] = useState(null);
   const [location, setLocation] = useState(null);
-  
+  const [contact, setContact] = useState(null);
+  const [contactList, setContactList] = useState([]);
+  const [showContacts, setShowContacts] = useState(false);
+
   const openCamera = async () => {
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
@@ -62,6 +65,37 @@ export default function TaskScreen({ navigation }) {
     setMensaje('Ubicación obtenida');
   };
 
+  const seleccionarContacto = async () => {
+    const { status } = await Contacts.requestPermissionsAsync();
+
+    if (status !== 'granted') {
+      setMensaje('Permiso de contactos denegado');
+      return;
+    }
+
+    const { data } = await Contacts.getContactsAsync({
+      fields: [Contacts.Fields.PhoneNumbers],
+    });
+
+    if (!data || data.length === 0) {
+      setMensaje('No hay contactos disponibles');
+      return;
+    }
+
+    setContactList(data);
+    setShowContacts(true);
+  };
+
+  const elegirContacto = (c) => {
+    setContact({
+      name: c.name || 'Sin nombre',
+      phone: c.phoneNumbers?.[0]?.number || 'Sin teléfono'
+    });
+
+    setShowContacts(false);
+    setMensaje(`Contacto seleccionado: ${c.name}`);
+  };
+
   const guardarTarea = async () => {
 
     if (!texto.trim()) {
@@ -93,8 +127,9 @@ export default function TaskScreen({ navigation }) {
         id: Date.now(),
         text: texto.trim(),
         horario: horarioLimpio,
-        photo: photo || null, 
-        location: location || null
+        photo: photo || null,
+        location: location || null,
+        contact: contact || null
       };
 
       const stored = await AsyncStorage.getItem('tasks');
@@ -185,6 +220,27 @@ export default function TaskScreen({ navigation }) {
             <Text style={styles.actionText}>Agregar ubicación</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity style={styles.locationButton} onPress={seleccionarContacto}>
+            <Text style={styles.actionText}>Seleccionar contacto</Text>
+          </TouchableOpacity>
+
+          {showContacts && (
+            <View style={styles.contactList}>
+              {contactList.map((c) => (
+                <TouchableOpacity 
+                  key={c.id} 
+                  style={styles.contactItem}
+                  onPress={() => elegirContacto(c)}
+                >
+                  <Text style={styles.contactName}>{c.name}</Text>
+                  <Text style={styles.contactPhone}>
+                    {c.phoneNumbers?.[0]?.number || 'Sin teléfono'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
           {photo && (
             <Image 
               source={{ uri: photo }} 
@@ -258,6 +314,28 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginTop: 10,
     alignItems: 'center'
+  },
+  contactList: {
+    backgroundColor: '#fff',
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#ddd'
+  },
+  contactItem: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: '#eee'
+  },
+  contactName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333'
+  },
+  contactPhone: {
+    fontSize: 16,
+    color: '#555'
   },
   actionText: {
     color: '#fff',

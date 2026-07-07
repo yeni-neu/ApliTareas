@@ -41,6 +41,14 @@ export default function TaskDetailScreen({ route, navigation }) {
           </>
         )}
 
+        {tarea.contact && (
+          <>
+            <Text style={styles.label}>Contacto relacionado:</Text>
+            <Text style={styles.value}>{tarea.contact.name}</Text>
+            <Text style={styles.value}>{tarea.contact.phone}</Text>
+          </>
+        )}
+
         {tarea.photo && (
           <Image
             source={{ uri: tarea.photo }}
