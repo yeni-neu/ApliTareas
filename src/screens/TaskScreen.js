@@ -21,12 +21,14 @@ export default function TaskScreen({ navigation }) {
       return;
     }
 
-    if (!/^\d{1,2}:\d{2}$/.test(horario.trim())) {
+    const horarioLimpio = horario.trim();
+
+    if (!/^\d{1,2}:\d{2}$/.test(horarioLimpio)) {
       setMensaje('Formato inválido (ej: 13:00)');
       return;
     }
 
-    const [hora, minuto] = horario.split(':').map(Number);
+    const [hora, minuto] = horarioLimpio.split(':').map(Number);
 
     if (hora < 0 || hora > 23 || minuto < 0 || minuto > 59) {
       setMensaje('Horario fuera de rango (00:00 a 23:59)');
@@ -37,7 +39,7 @@ export default function TaskScreen({ navigation }) {
       const nuevaTarea = {
         id: Date.now(),
         text: texto.trim(),
-        horario: horario.trim(),
+        horario: horarioLimpio,
       };
 
       const stored = await AsyncStorage.getItem('tasks');
