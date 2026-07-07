@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function TaskDetailScreen({ route, navigation }) {
@@ -31,6 +31,15 @@ export default function TaskDetailScreen({ route, navigation }) {
 
         <Text style={styles.label}>Horario:</Text>
         <Text style={styles.value}>{tarea.horario}</Text>
+
+        {tarea.location && (
+          <>
+            <Text style={styles.label}>Ubicación:</Text>
+            <Text style={styles.value}>
+              {tarea.location.lat}, {tarea.location.lon}
+            </Text>
+          </>
+        )}
 
         {tarea.photo && (
           <Image

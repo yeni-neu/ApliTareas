@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -20,7 +21,8 @@ export default function TaskScreen({ navigation }) {
   const [horario, setHorario] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [photo, setPhoto] = useState(null);
-
+  const [location, setLocation] = useState(null);
+  
   const openCamera = async () => {
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
@@ -41,6 +43,23 @@ export default function TaskScreen({ navigation }) {
     if (!result.canceled) {
       setPhoto(result.assets[0].uri);
     }
+  };
+
+  const obtenerUbicacion = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+
+    if (status !== 'granted') {
+      setMensaje('Permiso de ubicación denegado');
+      return;
+    }
+
+    const loc = await Location.getCurrentPositionAsync({});
+    setLocation({
+      lat: loc.coords.latitude,
+      lon: loc.coords.longitude
+    });
+
+    setMensaje('Ubicación obtenida');
   };
 
   const guardarTarea = async () => {
@@ -75,6 +94,7 @@ export default function TaskScreen({ navigation }) {
         text: texto.trim(),
         horario: horarioLimpio,
         photo: photo || null, 
+        location: location || null
       };
 
       const stored = await AsyncStorage.getItem('tasks');
@@ -153,14 +173,17 @@ export default function TaskScreen({ navigation }) {
             onChangeText={setHorario}
           />
 
-          <TouchableOpacity style={styles.actionButton} onPress={openCamera}>
-            <Text style={styles.actionButtonText}>Sacar foto</Text>
+          <TouchableOpacity style={styles.cameraButton} onPress={openCamera}>
+            <Text style={styles.actionText}>Sacar foto</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionButton} onPress={openGallery}>
-            <Text style={styles.actionButtonText}>Elegir foto de galería</Text>
+          <TouchableOpacity style={styles.galleryButton} onPress={openGallery}>
+            <Text style={styles.actionText}>Elegir foto de galería</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity style={styles.locationButton} onPress={obtenerUbicacion}>
+            <Text style={styles.actionText}>Agregar ubicación</Text>
+          </TouchableOpacity>
 
           {photo && (
             <Image 
@@ -169,8 +192,8 @@ export default function TaskScreen({ navigation }) {
             />
           )}
 
-          <TouchableOpacity style={styles.button} onPress={guardarTarea}>
-            <Text style={styles.buttonText}>Guardar</Text>
+          <TouchableOpacity style={styles.saveButton} onPress={guardarTarea}>
+            <Text style={styles.saveText}>Guardar</Text>
           </TouchableOpacity>
 
           {mensaje !== '' && (
@@ -185,10 +208,10 @@ export default function TaskScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { 
-    flex: 1, 
-    backgroundColor: '#f2f4f7', 
     paddingHorizontal: 20, 
-    paddingTop: 40 
+    paddingTop: 40,
+    paddingBottom: 60,
+    backgroundColor: '#f2f4f7'
   },
   backButton: { 
     marginBottom: 10 
@@ -197,11 +220,6 @@ const styles = StyleSheet.create({
     fontSize: 18, 
     color: '#4a90e2', 
     fontWeight: 'bold' 
-  },
-  centerContent: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    marginTop: -20 
   },
   title: { 
     fontSize: 28, 
@@ -219,30 +237,46 @@ const styles = StyleSheet.create({
     marginBottom: 20, 
     fontSize: 16 
   },
-  button: { 
-    backgroundColor: '#4a90e2', 
-    padding: 15, 
-    borderRadius: 10, 
-    marginTop: 40 
-  },
-  buttonText: { 
-    color: '#fff', 
-    textAlign: 'center', 
-    fontWeight: 'bold', 
-    fontSize: 16 
-  },
-  actionButton: {
-    backgroundColor: '#054082',
+
+  cameraButton: {
+    backgroundColor: '#0b164d',
     padding: 15,
     borderRadius: 10,
     marginTop: 10,
     alignItems: 'center'
   },
-  actionButtonText: {
+  galleryButton: {
+    backgroundColor: '#0b164d',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: 'center'
+  },
+  locationButton: {
+    backgroundColor: '#0b164d',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: 'center'
+  },
+  actionText: {
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 16
   },
+  saveButton: {
+    backgroundColor: '#4A90E2',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 40,
+    alignItems: 'center'
+  },
+  saveText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16
+  },
+
   mensaje: { 
     textAlign: 'center', 
     marginTop: 15, 
