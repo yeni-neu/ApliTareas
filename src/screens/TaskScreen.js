@@ -9,10 +9,8 @@ import {
   Image,
   Button
 } from 'react-native';
-
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
-
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -25,6 +23,17 @@ export default function TaskScreen({ navigation }) {
 
   const openCamera = async () => {
     const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setPhoto(result.assets[0].uri);
+    }
+  };
+
+  const openGallery = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: true,
       quality: 0.7,
     });
@@ -144,7 +153,14 @@ export default function TaskScreen({ navigation }) {
             onChangeText={setHorario}
           />
 
-          <Button title="Sacar foto" onPress={openCamera} />
+          <TouchableOpacity style={styles.actionButton} onPress={openCamera}>
+            <Text style={styles.actionButtonText}>Sacar foto</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionButton} onPress={openGallery}>
+            <Text style={styles.actionButtonText}>Elegir foto de galería</Text>
+          </TouchableOpacity>
+
 
           {photo && (
             <Image 
@@ -207,13 +223,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#4a90e2', 
     padding: 15, 
     borderRadius: 10, 
-    marginTop: 10 
+    marginTop: 40 
   },
   buttonText: { 
     color: '#fff', 
     textAlign: 'center', 
     fontWeight: 'bold', 
     fontSize: 16 
+  },
+  actionButton: {
+    backgroundColor: '#054082',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: 'center'
+  },
+  actionButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16
   },
   mensaje: { 
     textAlign: 'center', 
