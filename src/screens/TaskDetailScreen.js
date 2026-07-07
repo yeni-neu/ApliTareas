@@ -49,6 +49,14 @@ export default function TaskDetailScreen({ route, navigation }) {
           </>
         )}
 
+        {tarea.eventId && (
+          <>
+            <Text style={styles.label}>Evento en calendario:</Text>
+            <Text style={styles.value}>ID: {tarea.eventId}</Text>
+          </>
+        )}
+
+
         {tarea.photo && (
           <Image
             source={{ uri: tarea.photo }}

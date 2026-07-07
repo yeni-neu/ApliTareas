@@ -12,6 +12,7 @@ import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import * as Contacts from 'expo-contacts';
+import * as Calendar from 'expo-calendar';
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -25,6 +26,7 @@ export default function TaskScreen({ navigation }) {
   const [contact, setContact] = useState(null);
   const [contactList, setContactList] = useState([]);
   const [showContacts, setShowContacts] = useState(false);
+  const [eventId, setEventId] = useState(null);
 
   const openCamera = async () => {
     const result = await ImagePicker.launchCameraAsync({
@@ -96,6 +98,44 @@ export default function TaskScreen({ navigation }) {
     setMensaje(`Contacto seleccionado: ${c.name}`);
   };
 
+  const crearEventoEnCalendario = async () => {
+    const { status } = await Calendar.requestCalendarPermissionsAsync();
+
+    if (status !== 'granted') {
+      setMensaje('Permiso de calendario denegado');
+      return;
+    }
+
+    const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+
+    const calendario = calendars[0];
+
+    if (!calendario) {
+      setMensaje('No se encontró un calendario disponible');
+      return;
+    }
+
+    const [hora, minuto] = horario.split(':').map(Number);
+    const inicio = new Date();
+    inicio.setHours(hora);
+    inicio.setMinutes(minuto);
+
+    const fin = new Date(inicio.getTime() + 60 * 60 * 1000);
+
+    const evento = {
+      title: texto,
+      startDate: inicio,
+      endDate: fin,
+      notes: contact ? `Contacto: ${contact.name}` : '',
+      location: location ? `${location.lat}, ${location.lon}` : ''
+    };
+
+    const id = await Calendar.createEventAsync(calendario.id, evento);
+
+    setEventId(id);
+    setMensaje('Evento creado en el calendario');
+  };
+
   const guardarTarea = async () => {
 
     if (!texto.trim()) {
@@ -129,7 +169,8 @@ export default function TaskScreen({ navigation }) {
         horario: horarioLimpio,
         photo: photo || null,
         location: location || null,
-        contact: contact || null
+        contact: contact || null,
+        eventId: eventId || null
       };
 
       const stored = await AsyncStorage.getItem('tasks');
@@ -224,6 +265,10 @@ export default function TaskScreen({ navigation }) {
             <Text style={styles.actionText}>Seleccionar contacto</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity style={styles.locationButton} onPress={crearEventoEnCalendario}>
+            <Text style={styles.actionText}>Agregar al calendario</Text>
+          </TouchableOpacity>
+
           {showContacts && (
             <View style={styles.contactList}>
               {contactList.map((c) => (
@@ -293,7 +338,6 @@ const styles = StyleSheet.create({
     marginBottom: 20, 
     fontSize: 16 
   },
-
   cameraButton: {
     backgroundColor: '#0b164d',
     padding: 15,
@@ -354,7 +398,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 16
   },
-
   mensaje: { 
     textAlign: 'center', 
     marginTop: 15, 
